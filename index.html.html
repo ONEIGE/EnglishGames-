@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Numbers Quiz</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    background: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
+    padding: 16px;
+  }
+  .card {
+    width: 100%;
+    max-width: 560px;
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    text-align: center;
+    color: #333;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+  .progress {
+    height: 10px;
+    background: #eee;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #43cea2, #185a9d);
+    transition: width 0.3s ease;
+  }
+  .question {
+    font-size: 22px;
+    text-align: center;
+    margin-bottom: 6px;
+    color: #333;
+    font-weight: 600;
+  }
+  .question .num {
+    color: #185a9d;
+    font-size: 30px;
+  }
+  .hint {
+    text-align: center;
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 18px;
+  }
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .option {
+    padding: 14px;
+    border: 2px solid #dfe4ea;
+    border-radius: 12px;
+    background: #f8f9fc;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+    text-align: center;
+  }
+  .option:hover:not(.disabled) {
+    border-color: #43cea2;
+    transform: translateY(-2px);
+  }
+  .option.correct {
+    background: #d4f8d4;
+    border-color: #2ecc71;
+    color: #1e8c45;
+  }
+  .option.wrong {
+    background: #ffe0e0;
+    border-color: #e74c3c;
+    color: #c0392b;
+  }
+  .option.disabled { cursor: default; }
+  .feedback {
+    min-height: 26px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    margin-top: 16px;
+  }
+  .feedback.correct { color: #2ecc71; }
+  .feedback.wrong { color: #e74c3c; }
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    gap: 10px;
+  }
+  .score {
+    font-size: 15px;
+    color: #666;
+    font-weight: 600;
+  }
+  .footer-buttons {
+    display: flex;
+    gap: 8px;
+  }
+  .restart-inline {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 10px;
+    background: #43cea2;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .restart-inline:hover { background: #35b08a; }
+  .next-btn {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 10px;
+    background: #185a9d;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .next-btn:hover:not(:disabled) { background: #12467a; }
+  .next-btn:disabled { background: #c5cae9; cursor: default; }
+  .result { text-align: center; }
+  .result .big { font-size: 44px; margin-bottom: 8px; }
+  .result h2 { margin: 0 0 8px; color: #333; }
+  .result p { color: #666; margin: 0 0 20px; }
+  .restart-btn {
+    padding: 12px 28px;
+    border: none;
+    border-radius: 10px;
+    background: #43cea2;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .restart-btn:hover { background: #35b08a; }
+</style>
+</head>
+<body>
+<div class="card" id="app"></div>
+
+<script>
+// Словарь предметов: английское слово -> русские формы для 1-10
+const ITEMS = {
+  book: {
+    forms: {
+      1: "одна книга", 2: "две книги", 3: "три книги", 4: "четыре книги",
+      5: "пять книг", 6: "шесть книг", 7: "семь книг", 8: "восемь книг",
+      9: "девять книг", 10: "десять книг"
+    },
+    accusative: {
+      1: "one book", 2: "two books", 3: "three books", 4: "four books",
+      5: "five books", 6: "six books", 7: "seven books", 8: "eight books",
+      9: "nine books", 10: "ten books"
+    }
+  },
+  eraser: {
+    forms: {
+      1: "один ластик", 2: "два ластика", 3: "три ластика", 4: "четыре ластика",
+      5: "пять ластиков", 6: "шесть ластиков", 7: "семь ластиков", 8: "восемь ластиков",
+      9: "девять ластиков", 10: "десять ластиков"
+    },
+    accusative: {
+      1: "one eraser", 2: "two erasers", 3: "three erasers", 4: "four erasers",
+      5: "five erasers", 6: "six erasers", 7: "seven erasers", 8: "eight erasers",
+      9: "nine erasers", 10: "ten erasers"
+    }
+  },
+  pencil: {
+    forms: {
+      1: "один карандаш", 2: "два карандаша", 3: "три карандаша", 4: "четыре карандаша",
+      5: "пять карандашей", 6: "шесть карандашей", 7: "семь карандашей", 8: "восемь карандашей",
+      9: "девять карандашей", 10: "десять карандашей"
+    },
+    accusative: {
+      1: "one pencil", 2: "two pencils", 3: "three pencils", 4: "four pencils",
+      5: "five pencils", 6: "six pencils", 7: "seven pencils", 8: "eight pencils",
+      9: "nine pencils", 10: "ten pencils"
+    }
+  },
+  computer: {
+    forms: {
+      1: "один компьютер", 2: "два компьютера", 3: "три компьютера", 4: "четыре компьютера",
+      5: "пять компьютеров", 6: "шесть компьютеров", 7: "семь компьютеров", 8: "восемь компьютеров",
+      9: "девять компьютеров", 10: "десять компьютеров"
+    },
+    accusative: {
+      1: "one computer", 2: "two computers", 3: "three computers", 4: "four computers",
+      5: "five computers", 6: "six computers", 7: "seven computers", 8: "eight computers",
+      9: "nine computers", 10: "ten computers"
+    }
+  },
+  ruler: {
+    forms: {
+      1: "одна линейка", 2: "две линейки", 3: "три линейки", 4: "четыре линейки",
+      5: "пять линеек", 6: "шесть линеек", 7: "семь линеек", 8: "восемь линеек",
+      9: "девять линеек", 10: "десять линеек"
+    },
+    accusative: {
+      1: "one ruler", 2: "two rulers", 3: "three rulers", 4: "four rulers",
+      5: "five rulers", 6: "six rulers", 7: "seven rulers", 8: "eight rulers",
+      9: "nine rulers", 10: "ten rulers"
+    }
+  }
+};
+
+const ITEM_KEYS = Object.keys(ITEMS);
+const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const TOTAL_QUESTIONS = 10;
+
+const app = document.getElementById('app');
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+let autoNextTimer = null;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildWrongOptions(item, num, correct) {
+  const wrongs = [];
+
+  const otherItemsSameNum = shuffle(ITEM_KEYS.filter(k => k !== item))
+    .map(k => ITEMS[k].forms[num])
+    .filter(f => f !== correct);
+
+  const sameItemOtherNums = shuffle(NUMBERS.filter(n => n !== num))
+    .map(n => ITEMS[item].forms[n])
+    .filter(f => f !== correct);
+
+  const first = otherItemsSameNum[0];
+  const second = sameItemOtherNums[0];
+  if (first && !wrongs.includes(first)) wrongs.push(first);
+  if (second && !wrongs.includes(second)) wrongs.push(second);
+
+  const pool = shuffle([
+    ...otherItemsSameNum.slice(1),
+    ...sameItemOtherNums.slice(1)
+  ]);
+  for (const f of pool) {
+    if (wrongs.length >= 3) break;
+    if (!wrongs.includes(f) && f !== correct) wrongs.push(f);
+  }
+
+  if (wrongs.length < 3) {
+    for (const k of ITEM_KEYS) {
+      for (const n of NUMBERS) {
+        const form = ITEMS[k].forms[n];
+        if (form !== correct && !wrongs.includes(form)) {
+          wrongs.push(form);
+          if (wrongs.length === 3) break;
+        }
+      }
+      if (wrongs.length === 3) break;
+    }
+  }
+
+  return wrongs;
+}
+
+function generateQuestions() {
+  const result = [];
+  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+    const item = ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)];
+    const num = NUMBERS[Math.floor(Math.random() * NUMBERS.length)];
+    const correct = ITEMS[item].forms[num];
+
+    const wrongs = buildWrongOptions(item, num, correct);
+    const options = shuffle([correct, ...wrongs]);
+
+    result.push({
+      item,
+      num,
+      english: ITEMS[item].accusative[num],
+      correct,
+      options
+    });
+  }
+  return result;
+}
+
+function clearAutoNext() {
+  if (autoNextTimer) {
+    clearTimeout(autoNextTimer);
+    autoNextTimer = null;
+  }
+}
+
+function renderQuestion() {
+  clearAutoNext();
+  answered = false;
+  const q = questions[current];
+  const options = shuffle(q.options);
+
+  app.innerHTML = `
+    <h1>English Numbers</h1>
+    <div class="subtitle">Сколько предметов? Выберите правильный вариант</div>
+    <div class="progress">
+      <div class="progress-bar" style="width: ${(current / TOTAL_QUESTIONS) * 100}%"></div>
+    </div>
+    <div class="question">
+      I have <span class="num">${q.english}</span>.
+    </div>
+    <div class="hint">Вопрос ${current + 1} из ${TOTAL_QUESTIONS}</div>
+    <div class="options">
+      ${options.map(opt => `<button class="option" data-opt="${opt}">${opt}</button>`).join('')}
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="footer">
+      <div class="score">Счёт: ${score}</div>
+      <div class="footer-buttons">
+        <button class="restart-inline" id="restartInline">Заново</button>
+        <button class="next-btn" id="nextBtn" disabled>Далее</button>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('.option').forEach(btn => {
+    btn.addEventListener('click', () => handleAnswer(btn, q.correct));
+  });
+  document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+  document.getElementById('restartInline').addEventListener('click', startGame);
+}
+
+function handleAnswer(btn, correct) {
+  if (answered) return;
+  answered = true;
+
+  const chosen = btn.dataset.opt;
+  const feedback = document.getElementById('feedback');
+  document.querySelectorAll('.option').forEach(b => b.classList.add('disabled'));
+
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    feedback.textContent = '✅ Правильно!';
+    feedback.className = 'feedback correct';
+    score++;
+    document.querySelector('.score').textContent = 'Счёт: ' + score;
+    // Автоматически перелистываем на следующий вопрос через 900 мс
+    autoNextTimer = setTimeout(() => {
+      autoNextTimer = null;
+      nextQuestion();
+    }, 900);
+  } else {
+    btn.classList.add('wrong');
+    document.querySelector(`.option[data-opt="${correct}"]`).classList.add('correct');
+    feedback.textContent = `❌ Неправильно. Правильный ответ: ${correct}`;
+    feedback.className = 'feedback wrong';
+    document.querySelector('.score').textContent = 'Счёт: ' + score;
+    document.getElementById('nextBtn').disabled = false;
+  }
+}
+
+function nextQuestion() {
+  clearAutoNext();
+  current++;
+  if (current < TOTAL_QUESTIONS) {
+    renderQuestion();
+  } else {
+    renderResult();
+  }
+}
+
+function renderResult() {
+  clearAutoNext();
+  const percent = Math.round((score / TOTAL_QUESTIONS) * 100);
+  let emoji, msg;
+  if (percent === 100) { emoji = '🏆'; msg = 'Идеально! Отличная работа!'; }
+  else if (percent >= 70) { emoji = '👍'; msg = 'Хороший результат!'; }
+  else if (percent >= 50) { emoji = '🙂'; msg = 'Неплохо, но стоит повторить.'; }
+  else { emoji = '📚'; msg = 'Попробуйте ещё раз!'; }
+
+  app.innerHTML = `
+    <div class="result">
+      <div class="big">${emoji}</div>
+      <h2>Викторина завершена</h2>
+      <p>${msg}</p>
+      <p style="font-size:20px;color:#333;font-weight:600">
+        ${score} из ${TOTAL_QUESTIONS} (${percent}%)
+      </p>
+      <button class="restart-btn" id="restartBtn">Играть снова</button>
+    </div>
+  `;
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+}
+
+function startGame() {
+  clearAutoNext();
+  questions = generateQuestions();
+  current = 0;
+  score = 0;
+  renderQuestion();
+}
+
+startGame();
+</script>
+</body>
+</html>
